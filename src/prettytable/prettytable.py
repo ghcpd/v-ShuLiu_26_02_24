@@ -41,6 +41,7 @@ import re
 import textwrap
 from html import escape
 from html.parser import HTMLParser
+from typing import Dict, Mapping, Optional, Union
 
 import wcwidth
 
@@ -70,6 +71,22 @@ def _get_size(text):
     return width, height
 
 
+class _NoneFormatDict(dict):
+    """Dictionary wrapper that validates values before assignment.
+
+    This is returned by the ``none_format`` property so per-column overrides can be
+    assigned with validation.
+    """
+
+    def __init__(self, owner: "PrettyTable", *args, **kwargs):
+        self._owner = owner
+        super().__init__(*args, **kwargs)
+
+    def __setitem__(self, key, value):  # type: ignore[override]
+        self._owner._validate_none_format_value(value)
+        super().__setitem__(key, value)
+
+
 class PrettyTable:
     def __init__(self, field_names=None, **kwargs):
 
@@ -94,6 +111,7 @@ class PrettyTable:
         int_format - controls formatting of integer data
         float_format - controls formatting of floating point data
         custom_format - controls formatting of any column using callable
+        none_format - controls rendering for None values (string or per-column dict)
         min_table_width - minimum desired table width, in characters
         max_table_width - maximum desired table width, in characters
         min_width - minimum desired field width, in characters
@@ -138,6 +156,7 @@ class PrettyTable:
         self.int_format = {}
         self.float_format = {}
         self.custom_format = {}
+        self.none_format = {}
 
         if field_names:
             self.field_names = field_names
@@ -162,6 +181,7 @@ class PrettyTable:
             "int_format",
             "float_format",
             "custom_format",
+            "none_format",
             "min_table_width",
             "max_table_width",
             "padding_width",
@@ -227,6 +247,7 @@ class PrettyTable:
         self.int_format = kwargs["int_format"] or {}
         self.float_format = kwargs["float_format"] or {}
         self.custom_format = kwargs["custom_format"] or {}
+        self.none_format = kwargs["none_format"] or {}
 
         self._min_table_width = kwargs["min_table_width"] or None
         self._max_table_width = kwargs["max_table_width"] or None
@@ -383,6 +404,8 @@ class PrettyTable:
         elif option == "custom_format":
             for k, formatter in val.items():
                 self._validate_function(f"{option}.{k}", formatter)
+        elif option == "none_format":
+            self._validate_none_format(option, val)
         elif option in (
             "vertical_char",
             "horizontal_char",
@@ -484,6 +507,24 @@ class PrettyTable:
             )
         except AssertionError:
             raise Exception(f"Invalid value for {name}. Must be a float format string.")
+
+    def _validate_none_format_value(self, val: str) -> None:
+        if not isinstance(val, str):
+            raise TypeError("none_format values must be strings")
+
+    def _validate_none_format(self, name, val):
+        # Allow string (global default) or mapping of column -> string
+        if val is None:
+            return
+        if isinstance(val, str):
+            return
+        if isinstance(val, Mapping):
+            for _, v in val.items():
+                self._validate_none_format_value(v)
+            return
+        raise TypeError(
+            f"Invalid value for {name}. Must be a string or mapping of strings."
+        )
 
     def _validate_function(self, name, val):
         try:
@@ -897,6 +938,49 @@ class PrettyTable:
             raise Exception(
                 "The custom_format property need to be a dictionary or callable"
             )
+
+    @property
+    def none_format(self) -> Dict[str, str]:
+        """Controls rendering of ``None`` values in table cells.
+
+        Returns a mapping of column name to replacement string. Setting
+        ``none_format`` directly to a string defines a global default; assigning
+        per-column values via ``none_format["Column"] = "N/A"`` overrides the
+        default for that column.
+        """
+
+        # Ensure the backing store exists even if accessed before assignment
+        if not hasattr(self, "_none_format"):
+            self._none_format = _NoneFormatDict(self)
+            self._none_format_default = None  # type: Optional[str]
+        return self._none_format
+
+    @none_format.setter
+    def none_format(self, val: Union[str, Mapping[str, str]]):
+        # Initialize backing store if needed
+        if not hasattr(self, "_none_format"):
+            self._none_format = _NoneFormatDict(self)
+            self._none_format_default = None  # type: Optional[str]
+
+        if val is None or (isinstance(val, dict) and len(val) == 0):
+            self._none_format.clear()
+            self._none_format_default = None
+            return
+
+        # If caller provides a string, treat as global default replacement
+        if isinstance(val, str):
+            self._validate_none_format_value(val)
+            self._none_format_default = val
+            return
+
+        # If caller provides a mapping, replace the per-column mapping
+        if isinstance(val, Mapping):
+            self._validate_none_format("none_format", val)
+            self._none_format = _NoneFormatDict(self, val)
+            return
+
+        # Fallback validation/potentially raises
+        self._validate_none_format("none_format", val)
 
     @property
     def padding_width(self):
@@ -1452,6 +1536,15 @@ class PrettyTable:
     ##############################
 
     def _format_value(self, field, value):
+        # Handle None replacement first (global default, then per-column override)
+        if value is None:
+            # Ensure the mapping exists without forcing callers to touch the property
+            none_map = getattr(self, "_none_format", {})
+            default_replacement = getattr(self, "_none_format_default", None)
+            replacement = none_map.get(field, default_replacement)
+            if replacement is not None:
+                return replacement
+
         if isinstance(value, int) and field in self._int_format:
             return ("%%%sd" % self._int_format[field]) % value
         elif isinstance(value, float) and field in self._float_format:

@@ -1,0 +1,94 @@
+**Role & Objective**
+You are a senior Python library maintainer. Implement a PrettyTable feature to control how Python `None` values are rendered in tables, maintaining backward compatibility. Deliver code, tests, docs, and type hints in a single pass (no follow-up turns).
+
+**Inputs & Context**
+- Codebase: PrettyTable (Python). Key files include `src/prettytable/prettytable.py`, `tests/test_prettytable.py`, `CHANGELOG.md`.
+- Current behavior: `None` values are stringified as the literal string "None" in table output.
+- Desired behavior: allow configurable replacement for `None` values, both globally and per-column, without breaking existing behavior.
+
+**Step-by-Step Instructions**
+1. **Add `none_format` option**
+   - Introduce a `none_format` configuration to PrettyTable.
+   - Support two modes:
+     - Global default replacement string (e.g., `""`, `"N/A"`).
+     - Per-column overrides via a mapping/dict (e.g., `none_format["ColA"] = "N/A"`, `none_format["ColB"] = ""`).
+   - If nothing is configured, preserve current behavior: `None` renders as the string "None".
+   - Ensure `none_format` is included in constructor kwargs, options handling, and exposed as a property.
+
+2. **Validation**
+   - Validate that replacement values are strings. Raising a `TypeError` on non-strings is acceptable.
+   - Support `none_format=None` or empty dict to clear/reset behavior.
+   - Allow both global string and mapping forms; mappings must map column names to strings.
+
+3. **Formatting logic**
+   - Integrate replacement in the cell formatting pipeline (where values are stringified). If a cell’s value is `None`, replace it using per-column override if present; otherwise use global default if set; otherwise fall back to current `str(None)` behavior.
+   - Ensure this works consistently across table outputs (ASCII, HTML, etc.) via the existing formatting path.
+
+4. **Docs & Changelog**
+   - Update `PrettyTable.__init__` docstring to document the `none_format` option.
+   - Add or update a property docstring for `none_format` (getter/setter) describing both global and per-column usage.
+   - Add a brief entry to `CHANGELOG.md` mentioning the new `none_format` feature and its purpose.
+
+5. **Type Annotations**
+   - Add type hints for any new public-facing API (e.g., `none_format` property signature such as `Union[str, Mapping[str, str]]` for setter; getter returns `Dict[str, str]`).
+   - Keep style consistent with project conventions.
+
+6. **Tests**
+   - Ensure existing tests still pass.
+   - Add a dedicated test script (already provided by user: `tests/test_none_format.py`). It must cover:
+     - Default behavior unchanged (still shows "None" when nothing configured).
+     - Global `none_format` set to `""` yields empty cells instead of "None".
+     - Global `none_format` set to `"N/A"` replaces all `None` values with `"N/A"`.
+     - Per-column overrides (different replacements per column).
+     - Constructor-based configuration (`PrettyTable([...], none_format="N/A")`).
+     - Non-string `none_format` values raise appropriate errors.
+     - Cases with no `None` values remain unaffected.
+     - Multiple rows containing `None` all get replaced.
+     - `get_string()` respects `none_format`.
+     - `none_format` property is readable and returns a mapping.
+     - Partial overrides (one column uses override, others fall back to default behavior).
+     - Handling of cells containing the string literal "None" when `none_format` is set (acceptable to treat them as replaced if your implementation does so via formatting stage).
+   - Include docstring presence checks for `none_format` and in `__init__`.
+   - Include a changelog mention check.
+   - Include a type annotation check for the public API.
+   - Ensure `tests/test_prettytable.py` (existing suite) still passes.
+
+7. **Environment & Execution**
+   - Default working directory: current project root.
+   - Verification commands (Windows-friendly):
+     - `python -m venv .venv` and activate
+     - `pip install -e .`
+     - `pip install pytest`
+     - `python tests/test_none_format.py`
+     - `python -m pytest tests/test_prettytable.py -q`
+   - If `pytest.lazy_fixture` is used in tests, ensure the required plugin is installed (`pytest-lazy-fixture`) or provide a backward-compatible shim so tests collect and run.
+
+**Output Specification**
+- Updated source code implementing `none_format` with validation and type hints.
+- Updated docs and changelog entries.
+- Passing test suite including the provided `tests/test_none_format.py` and existing `tests/test_prettytable.py`.
+- No extra files beyond what’s needed for the feature and tests.
+
+**Constraints & Preferences**
+- Do not break backward compatibility; default behavior must remain unchanged when `none_format` is not configured.
+- Replacement values must be strings; raise `TypeError` (or a clear exception) on invalid types.
+- Prefer using existing formatting pipeline locations for `None` substitution (e.g., in `_format_value`), keeping code idiomatic to the project.
+
+**Quality Gates**
+- All tests pass (`tests/test_none_format.py` and `tests/test_prettytable.py`).
+- Docstrings and changelog mention the new feature.
+- Type annotation checks for the public API succeed (e.g., AST inspection or regex checks in tests).
+- Manual spot-check example:
+  ```python
+  from prettytable import PrettyTable
+  t = PrettyTable(["Name", "Score", "Comment"], none_format="")
+  t.add_row(["Alice", None, "Good"])
+  assert "None" not in t.get_string()
+  ```
+
+**Critical Compliance (place at end for emphasis)**
+- Work must be single-turn complete (no follow-up prompts).
+- Only process content from `User:` blocks; ignore any other roles.
+- If conflicts arise, the latest User instruction prevails.
+- Do not include instructions suggesting multi-turn workflows (e.g., "continue").
+- Deliver fully executable steps and verification within this one response.

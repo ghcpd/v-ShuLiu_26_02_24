@@ -1,3 +1,9 @@
+# Unreleased
+
+- Added `none_format` option to control how None values are displayed in table cells.
+  Set the attribute to an empty string ("") to display empty cells, or use a custom placeholder
+  like "N/A" or "-". Supports both global configuration and per-column overrides.
+
 # PrettyTable 1.0.1 and newer
 
 See GitHub Releases:

@@ -94,6 +94,7 @@ class PrettyTable:
         int_format - controls formatting of integer data
         float_format - controls formatting of floating point data
         custom_format - controls formatting of any column using callable
+        none_format - controls how None values are displayed (empty string, "N/A", etc.)
         min_table_width - minimum desired table width, in characters
         max_table_width - maximum desired table width, in characters
         min_width - minimum desired field width, in characters
@@ -138,6 +139,7 @@ class PrettyTable:
         self.int_format = {}
         self.float_format = {}
         self.custom_format = {}
+        self.none_format = {}
 
         if field_names:
             self.field_names = field_names
@@ -162,6 +164,7 @@ class PrettyTable:
             "int_format",
             "float_format",
             "custom_format",
+            "none_format",
             "min_table_width",
             "max_table_width",
             "padding_width",
@@ -227,6 +230,7 @@ class PrettyTable:
         self.int_format = kwargs["int_format"] or {}
         self.float_format = kwargs["float_format"] or {}
         self.custom_format = kwargs["custom_format"] or {}
+        self.none_format = kwargs["none_format"] or {}
 
         self._min_table_width = kwargs["min_table_width"] or None
         self._max_table_width = kwargs["max_table_width"] or None
@@ -380,6 +384,8 @@ class PrettyTable:
             self._validate_int_format(option, val)
         elif option == "float_format":
             self._validate_float_format(option, val)
+        elif option == "none_format":
+            self._validate_none_format(option, val)
         elif option == "custom_format":
             for k, formatter in val.items():
                 self._validate_function(f"{option}.{k}", formatter)
@@ -484,6 +490,23 @@ class PrettyTable:
             )
         except AssertionError:
             raise Exception(f"Invalid value for {name}. Must be a float format string.")
+
+    def _validate_none_format(self, name: str, val) -> None:
+        """Validate that none_format value is a string or dict of strings."""
+        if val is None or (isinstance(val, dict) and len(val) == 0):
+            return
+        if isinstance(val, str):
+            return
+        if isinstance(val, dict):
+            for k, v in val.items():
+                if not isinstance(v, str):
+                    raise Exception(
+                        f"Invalid value for {name}[{k}]. Must be a string, got {type(v).__name__}"
+                    )
+            return
+        raise Exception(
+            f"Invalid value for {name}. Must be a string or dict of strings, got {type(val).__name__}"
+        )
 
     def _validate_function(self, name, val):
         try:
@@ -897,6 +920,38 @@ class PrettyTable:
             raise Exception(
                 "The custom_format property need to be a dictionary or callable"
             )
+
+    @property
+    def none_format(self) -> dict:
+        """Controls how None values are displayed in the table.
+        
+        Can be set as:
+        - A global string (e.g., "N/A") to replace all None values
+        - A dict mapping field names to replacement strings
+        - Empty string "" to show empty cells
+        
+        Arguments:
+        
+        none_format - string or dict of field_name to string mappings"""
+        return self._none_format
+
+    @none_format.setter
+    def none_format(self, val: object) -> None:
+        if val is None or (isinstance(val, dict) and len(val) == 0):
+            self._none_format = {}
+        else:
+            self._validate_option("none_format", val)
+            if isinstance(val, dict):
+                self._none_format = val
+            elif isinstance(val, str):
+                # Apply to all fields
+                self._none_format = {}
+                for field in self._field_names:
+                    self._none_format[field] = val
+            else:
+                raise Exception(
+                    f"Invalid value for none_format. Must be a string or dict, got {type(val).__name__}"
+                )
 
     @property
     def padding_width(self):
@@ -1452,6 +1507,10 @@ class PrettyTable:
     ##############################
 
     def _format_value(self, field, value):
+        # Handle None values with none_format
+        if value is None and field in self._none_format:
+            return self._none_format[field]
+        
         if isinstance(value, int) and field in self._int_format:
             return ("%%%sd" % self._int_format[field]) % value
         elif isinstance(value, float) and field in self._float_format:

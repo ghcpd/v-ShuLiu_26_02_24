@@ -417,6 +417,10 @@ The options are these:
 - `custom_format` - A Dictionary of field and callable. This allows you to set any
   format you want `pf.custom_format["my_col_int"] = ()lambda f, v: f"{v:,}"`. The type
   of the callable if `callable[[str, Any], str]`
+- `none_format` - Controls how Python `None` values appear.  Can be a string
+  (applied to all columns) or you can mutate the returned `none_format` dict to
+  set per-column replacements.  By default ``None`` is shown as the literal
+  string "None".
 - `padding_width` - Number of spaces on either side of column data (only used if left
   and right paddings are `None`).
 - `left_padding_width` - Number of spaces on left-hand side of column data.

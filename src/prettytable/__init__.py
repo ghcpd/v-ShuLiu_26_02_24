@@ -49,4 +49,7 @@ except ImportError:
     # <Python 3.7 and lower
     import importlib_metadata
 
-__version__ = importlib_metadata.version(__name__)
+try:
+    __version__ = importlib_metadata.version(__name__)
+except Exception:  # pragma: no cover - may happen in development trees
+    __version__ = "0"

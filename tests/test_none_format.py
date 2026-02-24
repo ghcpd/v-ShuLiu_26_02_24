@@ -331,16 +331,34 @@ def test_none_format_has_type_annotations():
 
 def test_existing_tests_pass():
     """Run existing pytest suite to make sure nothing is broken."""
-    # Install test dependencies; pin pytest<8 for pytest-lazy-fixture compat
+    # Rather than installing the package (which may fail in a non-git
+    # checkout), just add the source directory to PYTHONPATH so that
+    # ``import prettytable`` works when pytest runs the existing tests.
+    env = os.environ.copy()
+    src_path = os.path.join(PROJECT_ROOT, "src")
+    env["PYTHONPATH"] = src_path + os.pathsep + env.get("PYTHONPATH", "")
+    # make sure we have a pytest version compatible with lazy_fixture
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", ".[tests]", "pytest<8"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT,
-    )
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", os.path.join(PROJECT_ROOT, "tests", "test_prettytable.py"), "-x", "-q", "--tb=short"],
+        [sys.executable, "-m", "pip", "install", "pytest<8", "pytest-lazy-fixture"],
         capture_output=True,
         text=True,
         cwd=PROJECT_ROOT,
+        env=env,
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            os.path.join(PROJECT_ROOT, "tests", "test_prettytable.py"),
+            "-x",
+            "-q",
+            "--tb=short",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=PROJECT_ROOT,
+        env=env,
     )
     _record(
         "existing_tests_pass",

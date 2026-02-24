@@ -28,6 +28,8 @@ See GitHub Releases:
 - Added `from_json` and `get_json_string` to PrettyTable.
 - Fixed `PLAIN_COLUMN` to `PLAIN_COLUMNS` in README.
 - Added Markdown and Org mode styles.
+- Added `none_format` option allowing users to control how ``None`` values
+  are displayed; supports global replacements and per-column overrides.
 
 # PrettyTable 0.7 - Feb 17, 2013
 

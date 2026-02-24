@@ -332,15 +332,33 @@ def test_none_format_has_type_annotations():
 def test_existing_tests_pass():
     """Run existing pytest suite to make sure nothing is broken."""
     # Install test dependencies; pin pytest<8 for pytest-lazy-fixture compat
+    env = os.environ.copy()
+    # setuptools-scm needs a version when running in worktrees without .git metadata
+    env.setdefault(
+        "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE",
+        os.environ.get("SETUPTOOLS_SCM_PRETEND_VERSION", "0.0.0"),
+    )
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-e", ".[tests]", "pytest<8"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT,
-    )
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", os.path.join(PROJECT_ROOT, "tests", "test_prettytable.py"), "-x", "-q", "--tb=short"],
         capture_output=True,
         text=True,
         cwd=PROJECT_ROOT,
+        env=env,
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            os.path.join(PROJECT_ROOT, "tests", "test_prettytable.py"),
+            "-x",
+            "-q",
+            "--tb=short",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=PROJECT_ROOT,
+        env=env,
     )
     _record(
         "existing_tests_pass",

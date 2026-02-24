@@ -3,6 +3,8 @@
 See GitHub Releases:
 
 - https://github.com/jazzband/prettytable/releases
+- Added `none_format` option/property to control how Python `None` values are
+  displayed (empty cells, "N/A", per-column overrides, etc.).
 
 # PrettyTable 1.0 - October 4, 2020
 

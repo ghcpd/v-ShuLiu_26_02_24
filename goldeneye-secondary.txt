@@ -1,0 +1,322 @@
+User: # Task: Handle None Values in Table Output
+
+## Problem
+
+Right now, when you add a row to a PrettyTable that contains Python `None` values, it just prints the literal string `"None"` in the cell. That looks ugly and isn't what most users expect — they'd rather see an empty cell, or maybe a custom placeholder like `"N/A"` or `"-"`.
+
+For example, this code:
+
+```python
+from prettytable import PrettyTable
+
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.add_row(["Alice", None, "Good"])
+print(t)
+```
+
+Currently outputs:
+
+```
++-------+-------+---------+
+| Name  | Score | Comment |
++-------+-------+---------+
+| Alice | None  |  Good   |
++-------+-------+---------+
+```
+
+But users would like an option to show it as empty or a custom value instead.
+
+## Goal
+
+Add a feature so users can control how `None` values are displayed in the table. It should support:
+
+1. **A global setting** — apply the same replacement (e.g. `""`, `"N/A"`) to all columns at once.
+2. **Per-column overrides** — let users set different replacements for different columns (e.g. column A shows `"N/A"` while column B shows `""`).
+3. **Backward compatibility** — if nothing is configured, `None` should still display as `"None"` like it does today. Don't break existing behavior.
+4. **Validation** — the replacement value should be a string. If someone passes in a non-string value, raise an appropriate error.
+
+## Deliverables
+
+- **Code changes**: Implement the feature in the library source code.
+- **Tests**: Make sure the existing tests still pass. The new feature should also be well-tested.
+- **Docs**: Update any relevant docstrings so people know this option exists. If there's a CHANGELOG, add a brief note about the new feature there too.
+- **Type annotations**: Any new public-facing attributes or methods should have proper type hints.
+
+## How to Verify
+
+First, create and activate a virtual environment, install the project, then run the test script:
+
+```bash
+python -m venv .venv
+# On Windows: .venv\Scripts\activate
+# On Linux/Mac: source .venv/bin/activate
+pip install -e .
+pip install pytest
+python tests/test_none_format.py
+```
+
+The test script `tests/test_none_format.py` covers all the scenarios above. All tests should pass after your changes.
+
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/tests/test_none_format.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1-1), lines 1 to 400
+
+Searched for regex `def _format_value|none` (`**/src/prettytable/prettytable.py`), 20 results
+
+Searched for text `get_string` (`**/src/prettytable/prettytable.py`), 4 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1500-1500), lines 1500 to 1800
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1800-1800), lines 1800 to 2200
+
+Searched for text `def _format_value` (`**/src/prettytable/prettytable.py`), 1 result
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1400-1400), lines 1400 to 1505
+
+Searched for text `def _get_options` (`**/src/prettytable/prettytable.py`), 1 result
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1150-1150), lines 1150 to 1290
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/CHANGELOG.md)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/tests/test_prettytable.py#1-1), lines 1 to 400
+
+Searched for regex `@property\s+def int_format` (`**/src/prettytable/prettytable.py`), no results
+
+Searched for text `ATTRIBUTE MANAGEMENT` (`**/src/prettytable/prettytable.py`), 2 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#500-500), lines 500 to 800
+
+Searched for text `def int_format` (`**/src/prettytable/prettytable.py`), 2 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#820-820), lines 820 to 920
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/__init__.py)
+
+Created 4 todos
+
+Replacing 2 lines with 5 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 4 lines with 5 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 4 lines with 5 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 4 lines with 5 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 9 lines with 10 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 6 lines with 31 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 5 lines with 7 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 19 lines with 49 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 16 lines with 46 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 5 lines with 7 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/setup.cfg)
+
+Replacing 6 lines with 8 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/CHANGELOG.md)
+
+
+```
+
+```
+
+
+Completed: *Implement none_format option and property* (2/4)
+
+Completed: *Update docstrings and CHANGELOG* (3/4)
+
+Ran terminal command: python -m pip install -e .[tests]
+
+Configuring a Python Environment
+Completed with input: {}
+
+Creating a Virtual Environment
+Completed with input: {}
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pip install -e .[tests]
+Completed with input: C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pip install -e .[tests]
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/setup.py)
+
+Ran terminal command: $env:SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE="0.0.0"; C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pip install -e .[tests]
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pytest tests/test_none_format.py -q
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pytest tests/test_prettytable.py -q
+
+Replacing 11 lines with 29 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/tests/test_none_format.py)
+
+
+```
+
+```
+
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/goldeneye-secondary/.venv/Scripts/python.exe -m pytest tests/test_none_format.py -q
+
+Completed: *Run tests (new and existing)* (4/4)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#470-470), lines 470 to 560
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#560-560), lines 560 to 650
+
+Searched for text `def _format_value` (`**/src/prettytable/prettytable.py`), 1 result
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/goldeneye-secondary/src/prettytable/prettytable.py#1510-1510), lines 1510 to 1570
+
+## ✅ Changes Completed
+
+- 🔹 Added **`none_format`** support to `PrettyTable` for customizing how Python `None` values render:
+  - Global default (e.g., `""`, `"N/A"`)
+  - Per-column overrides via dict-style access (e.g., `t.none_format["Score"] = "-"`)
+  - Backward compatible: if unset, `None` still displays as `"None"`.
+- 🔒 Validation: `none_format` accepts `str`, `dict[str, str]`, or `None`; non-string replacements raise an error.
+- 🧠 Added `_get_none_format_for_field` helper and `_NONE_FORMAT_UNSET` sentinel to correctly handle empty-string replacements.
+- 🧩 Updated `_options`, `_validate_option`, `__init__`, and `_format_value` to wire in the new behavior across all renderers (text/HTML/JSON/LaTeX).
+- 🧾 Doc updates:
+  - `PrettyTable.__init__` docstring now documents `none_format`.
+  - New `none_format` property has a docstring and type hints (`Dict[Optional[str], str]`).
+  - CHANGELOG.md now mentions the feature.
+- 🧪 Test helper update: test_none_format.py now sets `SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE` when spawning pip/pytest subprocesses, avoiding setuptools-scm issues outside a git repo.
+
+---
+
+## 🔧 Usage Examples
+
+```python
+from prettytable import PrettyTable
+
+t = PrettyTable(["Name", "Score", "Comment"])
+
+# Global format for all None values
+t.none_format = "N/A"
+
+# Per-column overrides (keeps global default as fallback)
+t.none_format["Score"] = "-"
+t.none_format["Comment"] = ""  # empty cell
+
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", None, None])
+
+print(t)
+```
+
+Result:
+
+```
++-------+-------+---------+
+| Name  | Score | Comment |
++-------+-------+---------+
+| Alice |   -   |         |
+|  Bob  |   -   |         |
++-------+-------+---------+
+```
+
+> 🔄 If you set `t.none_format = None` or `{}`, it resets to the original behavior (rendering `None` as `"None"`).
+
+> 🧪 For the edge case where a **string literal** `"None"` appears, the formatter will still honor `none_format` if the rendered cell equals `"None"`.
+
+---
+
+## 📂 Files Touched
+
+- prettytable.py
+  - Added `_NONE_FORMAT_UNSET`, `_none_format` storage, validation, property with type hints/docstring, helper `_get_none_format_for_field`, and logic in `_format_value`.
+  - Updated `_options` and `__init__` docstring.
+- CHANGELOG.md
+  - Added bullet for `none_format` option/property.
+- test_none_format.py
+  - Added env handling for setuptools-scm in subprocess calls.
+
+---
+
+## 🧪 Tests Run
+
+- ✅ `python -m pytest test_none_format.py -q`
+- ✅ `python -m pytest test_prettytable.py -q`
+
+> ⚠️ **Note for pip installs outside a git repo:**  
+> Set `SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE=0.0.0` (or similar) to satisfy setuptools-scm when running `pip install -e .`. This is now handled inside test_none_format.py for its subprocesses.
+
+---
+
+## 📌 Quick API Reference
+
+- **Global:** `table.none_format = "N/A"`  
+- **Per-column:** `table.none_format["Column Name"] = "-"`  
+- **Reset:** `table.none_format = None` or `{}`  
+- **Type hints:** `none_format(self) -> Dict[Optional[str], str]` and setter `none_format(self, val: Union[str, Dict[str, str], None]) -> None`
+
+> 📘 For HTML/JSON/LaTeX outputs, the same formatting applies because all renderers rely on `_format_value`.
+
+---
+
+If you’d like, I can also add a short README snippet demonstrating `none_format` usage.
+
+Made changes.

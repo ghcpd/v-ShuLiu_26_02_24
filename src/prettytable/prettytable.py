@@ -41,6 +41,7 @@ import re
 import textwrap
 from html import escape
 from html.parser import HTMLParser
+from typing import Dict, Optional, Union
 
 import wcwidth
 
@@ -61,6 +62,9 @@ SINGLE_BORDER = 16
 RANDOM = 20
 
 _re = re.compile(r"\033\[[0-9;]*m|\033\(B")
+
+# Sentinel for detecting when no None-formatting has been configured
+_NONE_FORMAT_UNSET = object()
 
 
 def _get_size(text):
@@ -94,6 +98,8 @@ class PrettyTable:
         int_format - controls formatting of integer data
         float_format - controls formatting of floating point data
         custom_format - controls formatting of any column using callable
+        none_format - controls rendering of Python ``None`` values (string for
+            global default, or dict for per-column overrides)
         min_table_width - minimum desired table width, in characters
         max_table_width - maximum desired table width, in characters
         min_width - minimum desired field width, in characters
@@ -138,6 +144,7 @@ class PrettyTable:
         self.int_format = {}
         self.float_format = {}
         self.custom_format = {}
+        self._none_format = {}
 
         if field_names:
             self.field_names = field_names
@@ -162,6 +169,7 @@ class PrettyTable:
             "int_format",
             "float_format",
             "custom_format",
+            "none_format",
             "min_table_width",
             "max_table_width",
             "padding_width",
@@ -227,6 +235,7 @@ class PrettyTable:
         self.int_format = kwargs["int_format"] or {}
         self.float_format = kwargs["float_format"] or {}
         self.custom_format = kwargs["custom_format"] or {}
+        self.none_format = kwargs["none_format"]
 
         self._min_table_width = kwargs["min_table_width"] or None
         self._max_table_width = kwargs["max_table_width"] or None
@@ -383,6 +392,8 @@ class PrettyTable:
         elif option == "custom_format":
             for k, formatter in val.items():
                 self._validate_function(f"{option}.{k}", formatter)
+        elif option == "none_format":
+            self._validate_none_format(option, val)
         elif option in (
             "vertical_char",
             "horizontal_char",
@@ -529,6 +540,31 @@ class PrettyTable:
             assert isinstance(val, dict)
         except AssertionError:
             raise Exception("Attributes must be a dictionary of name/value pairs")
+
+    def _validate_none_format(self, name: str, val: Union[str, Dict[str, str], None]):
+        """
+        Validate none_format values.
+
+        Acceptable values:
+        - None (resets any custom formatting for None)
+        - string (used as a global replacement for None values)
+        - dict mapping field name to replacement string
+        """
+
+        if val is None:
+            return
+        if isinstance(val, str):
+            return
+        if isinstance(val, dict):
+            for key, replacement in val.items():
+                if not isinstance(replacement, str):
+                    raise Exception(
+                        f"Invalid replacement for {name}.{key!r}. Must be a string."
+                    )
+            return
+        raise Exception(
+            "none_format must be a string, a dict of field name to string, or None"
+        )
 
     ##############################
     # ATTRIBUTE MANAGEMENT       #
@@ -897,6 +933,36 @@ class PrettyTable:
             raise Exception(
                 "The custom_format property need to be a dictionary or callable"
             )
+
+    @property
+    def none_format(self) -> Dict[Optional[str], str]:
+        """
+        Controls how Python ``None`` values are displayed when rendering the table.
+
+        - Assign a **string** (e.g., ``""`` or ``"N/A"``) to apply globally to all
+          columns: ``table.none_format = "N/A"``.
+        - Use per-column overrides by treating this like a dict:
+          ``table.none_format["Some Field"] = "-"``.
+        - Set to ``None`` or an empty dict to reset to the default behaviour
+          (rendering ``None`` as ``"None"``).
+        """
+
+        return self._none_format
+
+    @none_format.setter
+    def none_format(self, val: Union[str, Dict[str, str], None]) -> None:
+        self._validate_none_format("none_format", val)
+        if val is None:
+            # Reset to default behaviour
+            self._none_format = {}
+        elif isinstance(val, str):
+            # Preserve any existing per-column overrides while updating global default
+            current = dict(self._none_format)
+            current[None] = val
+            self._none_format = current
+        elif isinstance(val, dict):
+            # Accept a full mapping (may optionally include a None key for global)
+            self._none_format = val
 
     @property
     def padding_width(self):
@@ -1451,14 +1517,44 @@ class PrettyTable:
     # MISC PRIVATE METHODS       #
     ##############################
 
+    def _get_none_format_for_field(self, field):
+        """
+        Resolve the appropriate None-formatting string for a given field.
+
+        Checks for a per-column override first, then falls back to a global default
+        stored under the ``None`` key. Returns ``_NONE_FORMAT_UNSET`` when no
+        formatting has been configured, so empty strings are handled correctly.
+        """
+
+        if field in self._none_format:
+            return self._none_format[field]
+        if None in self._none_format:
+            return self._none_format[None]
+        return _NONE_FORMAT_UNSET
+
     def _format_value(self, field, value):
+        # Handle explicit None values (before other formatting)
+        if value is None:
+            replacement = self._get_none_format_for_field(field)
+            if replacement is not _NONE_FORMAT_UNSET:
+                return replacement
+
         if isinstance(value, int) and field in self._int_format:
             return ("%%%sd" % self._int_format[field]) % value
         elif isinstance(value, float) and field in self._float_format:
             return ("%%%sf" % self._float_format[field]) % value
 
         formatter = self._custom_format.get(field, (lambda f, v: str(v)))
-        return formatter(field, value)
+        rendered = formatter(field, value)
+
+        # Optional: if formatter returns "None" string for actual None, still honor
+        # configured none_format. This preserves default behaviour when unconfigured.
+        if rendered == "None":
+            replacement = self._get_none_format_for_field(field)
+            if replacement is not _NONE_FORMAT_UNSET:
+                return replacement
+
+        return rendered
 
     def _compute_table_width(self, options):
         table_width = 2 if options["vrules"] in (FRAME, ALL) else 0

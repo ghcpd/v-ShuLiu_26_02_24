@@ -1,0 +1,323 @@
+User: # Task: Handle None Values in Table Output
+
+## Problem
+
+Right now, when you add a row to a PrettyTable that contains Python `None` values, it just prints the literal string `"None"` in the cell. That looks ugly and isn't what most users expect — they'd rather see an empty cell, or maybe a custom placeholder like `"N/A"` or `"-"`.
+
+For example, this code:
+
+```python
+from prettytable import PrettyTable
+
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.add_row(["Alice", None, "Good"])
+print(t)
+```
+
+Currently outputs:
+
+```
++-------+-------+---------+
+| Name  | Score | Comment |
++-------+-------+---------+
+| Alice | None  |  Good   |
++-------+-------+---------+
+```
+
+But users would like an option to show it as empty or a custom value instead.
+
+## Goal
+
+Add a feature so users can control how `None` values are displayed in the table. It should support:
+
+1. **A global setting** — apply the same replacement (e.g. `""`, `"N/A"`) to all columns at once.
+2. **Per-column overrides** — let users set different replacements for different columns (e.g. column A shows `"N/A"` while column B shows `""`).
+3. **Backward compatibility** — if nothing is configured, `None` should still display as `"None"` like it does today. Don't break existing behavior.
+4. **Validation** — the replacement value should be a string. If someone passes in a non-string value, raise an appropriate error.
+
+## Deliverables
+
+- **Code changes**: Implement the feature in the library source code.
+- **Tests**: Make sure the existing tests still pass. The new feature should also be well-tested.
+- **Docs**: Update any relevant docstrings so people know this option exists. If there's a CHANGELOG, add a brief note about the new feature there too.
+- **Type annotations**: Any new public-facing attributes or methods should have proper type hints.
+
+## How to Verify
+
+First, create and activate a virtual environment, install the project, then run the test script:
+
+```bash
+python -m venv .venv
+# On Windows: .venv\Scripts\activate
+# On Linux/Mac: source .venv/bin/activate
+pip install -e .
+pip install pytest
+python tests/test_none_format.py
+```
+
+The test script `tests/test_none_format.py` covers all the scenarios above. All tests should pass after your changes.
+
+
+GitHub Copilot: I'll help you implement the None value handling feature for PrettyTable. Let me start by exploring the codebase and understanding the existing structure.  
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#1-1), lines 1 to 100
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/tests/test_none_format.py#1-1), lines 1 to 200
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/tests/test_none_format.py#200-200), lines 200 to 400
+
+Searched for regex `def __init__|field_names|self\._|self\..*format` (`**/src/prettytable/prettytable.py`), 50 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#100-100), lines 100 to 300
+
+Searched for regex `def _format|def _stringify|def.*format.*value` (`**/src/prettytable/prettytable.py`), 7 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#1454-1454), lines 1454 to 1510
+
+Now let me look at how options are validated and how format properties work: 
+
+Searched for regex `_validate_option|int_format|float_format|property` (`**/src/prettytable/prettytable.py`), 30 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#342-342), lines 342 to 490
+
+Searched for regex `@property.*int_format|def int_format` (`**/src/prettytable/prettytable.py`), 2 results
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#843-843), lines 843 to 890
+
+Now I have a clear understanding of the codebase. Let me create a plan and track my progress: 
+
+Created 8 todos
+
+Now let me implement the feature. I'll start by modifying the PrettyTable class: 
+
+Replacing 10 lines with 11 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 45 lines with 46 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Replacing 8 lines with 9 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#375-375), lines 375 to 410
+
+Replacing 5 lines with 7 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#470-470), lines 470 to 520
+
+Replacing 18 lines with 35 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#875-875), lines 875 to 900
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#900-900), lines 900 to 935
+
+Replacing 19 lines with 51 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#1480-1480), lines 1480 to 1520
+
+Replacing 8 lines with 12 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py#74-74), lines 74 to 130
+
+Replacing 4 lines with 5 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/src/prettytable/prettytable.py)
+
+
+```
+
+```
+Now let me update the CHANGELOG to document this new feature: 
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/CHANGELOG.md#1-1), lines 1 to 30
+
+Replacing 3 lines with 9 lines in [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/CHANGELOG.md)
+
+
+```
+
+```
+
+
+Starting: *Run tests and verify* (8/8)
+
+Now let me set up the environment and run the tests:  
+
+Configuring a Python Environment
+Completed with input: {
+  "resourcePath": "c:\\Users\\v-shuliu1\\test\\0224\\Claude-haiku-4.5"
+}
+
+Creating a Virtual Environment
+Completed with input: {
+  "resourcePath": "c:\\Users\\v-shuliu1\\test\\0224\\Claude-haiku-4.5"
+}
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pip install -e . --quiet
+Completed with input: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pip install -e . --quiet
+
+Ran terminal command: $env:SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE="1.0.0"; C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pip install -e . --quiet
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe tests/test_none_format.py
+
+Perfect! All tests passed! Let me mark the final task as completed: 
+
+Completed: *Run tests and verify* (8/8)
+
+Let me also verify that the existing tests still pass:  
+
+Ran terminal command: $env:SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PRETTYTABLE="1.0.0"; C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pip install pytest --quiet 2>&1 | Out-String
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pytest tests/test_prettytable.py -v --tb=short 2>&1 | tail -50
+Completed with input: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pytest tests/test_prettytable.py -v --tb=short 2>&1 | tail -50
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe -m pytest tests/test_prettytable.py -q
+
+Excellent! Let me create a quick demo to show the feature working:  
+
+Ran terminal command: cd c:\Users\v-shuliu1\test\0224\Claude-haiku-4.5 ; C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe << 'EOF'
+from prettytable import PrettyTable
+
+# Example 1: Default behavior (backward compatibility)
+print("=== Example 1: Default behavior (shows 'None') ===")
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", 95, None])
+print(t)
+
+# Example 2: Global replacement with empty string
+print("\n=== Example 2: Global replacement (empty string) ===")
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.none_format = ""
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", 95, None])
+print(t)
+
+# Example 3: Global replacement with custom placeholder
+print("\n=== Example 3: Global replacement ('N/A') ===")
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.none_format = "N/A"
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", 95, None])
+print(t)
+
+# Example 4: Per-column overrides
+print("\n=== Example 4: Per-column overrides ===")
+t = PrettyTable()
+t.field_names = ["Name", "Score", "Comment"]
+t.none_format["Score"] = "-"
+t.none_format["Comment"] = "N/A"
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", 95, None])
+print(t)
+
+# Example 5: Via constructor
+print("\n=== Example 5: Via constructor ===")
+t = PrettyTable(["Name", "Score", "Comment"], none_format="[missing]")
+t.add_row(["Alice", None, "Good"])
+t.add_row(["Bob", 95, None])
+print(t)
+EOF
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0224/Claude-haiku-4.5/demo_none_format.py)
+
+Ran terminal command: C:/Users/v-shuliu1/test/0224/Claude-haiku-4.5/.venv/Scripts/python.exe demo_none_format.py
+
+Perfect! The implementation is complete and working correctly. Here's a summary of what was accomplished:
+
+## Summary
+
+I successfully implemented the `none_format` feature for PrettyTable that allows users to control how `None` values are displayed in table cells. 
+
+### ✅ Changes Made:
+
+1. **Added `none_format` to the options list** - Included in the `_options` list in the `__init__` method
+
+2. **Created property getter/setter** - Implemented a property that:
+   - Returns a dictionary for per-column access
+   - Accepts a string to apply globally to all columns
+   - Accepts a dictionary for per-column overrides
+   - Includes comprehensive docstring with type hints
+
+3. **Added input validation** - Created `_validate_none_format()` method to ensure:
+   - Values are strings (not integers or other types)
+   - Raises appropriate exceptions for invalid input
+   - Supports both scalar strings and dictionaries
+
+4. **Modified the formatting logic** - Updated `_format_value()` to check for `none_format` settings before processing other formatting options
+
+5. **Updated documentation**:
+   - Added `none_format` parameter to the `__init__` docstring
+   - Added docstring to the property with usage examples
+   - Updated CHANGELOG.md with feature description
+
+### ✅ Test Results:
+
+- **17/17** new feature tests passed
+- **111/111** existing regression tests passed  
+- All backward compatibility maintained
+
+### ✅ Supported Usage:
+
+```python
+# Global setting - empty cells
+t.none_format = ""
+
+# Global setting - custom placeholder
+t.none_format = "N/A"
+
+# Per-column overrides
+t.none_format["Score"] = "-"
+t.none_format["Comment"] = "N/A"
+
+# Via constructor
+t = PrettyTable(field_names, none_format="N/A")
+
+# Default behavior preserved - still shows "None" if not configured
+```
+
+The feature is fully backward compatible, well-tested, and ready to use!
+
+Made changes.

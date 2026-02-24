@@ -1,0 +1,144 @@
+## Role & Objective
+
+You are a senior Python software engineer. Your goal is to implement a `none_format` feature in the PrettyTable library that lets users control how Python `None` values are rendered in table output. All deliverables — code, tests, documentation, and changelog — must be completed in full within this single response.
+
+---
+
+## Inputs & Context
+
+- **Library source**: `src/prettytable/prettytable.py`
+- **Package init**: `src/prettytable/__init__.py`
+- **Existing test suite**: `tests/test_prettytable.py`
+- **New test script**: `tests/test_none_format.py` (already present in the repo; all tests in it must pass)
+- **Changelog**: `CHANGELOG.md`
+- **README**: `README.md`
+- **Project root**: the current working directory
+
+The library currently converts `None` cell values to the literal string `"None"` via `str(value)`. No mechanism exists to customise this behaviour.
+
+---
+
+## Step-by-Step Instructions
+
+### 1 — Core Implementation (`src/prettytable/prettytable.py`)
+
+1. **Add imports** at the top of the file:
+   ```python
+   from typing import Union, Dict, Optional
+   ```
+
+2. **Define `_NoneFormatDict`** (a `dict` subclass) immediately before the `PrettyTable` class:
+   - Stores per-column None-replacement strings.
+   - Overrides `__setitem__` to raise `Exception("none_format values must be strings")` when a non-`str` value is assigned.
+   - Accepts a reference to the owning `PrettyTable` instance in `__init__`.
+
+3. **In `PrettyTable.__init__`**:
+   - Add `none_format` to the docstring parameter list with description:
+     `none_format - global or per-column replacement string for None values (default behaviour prints the literal "None").`
+   - Initialize two private attributes right after `self.custom_format = {}`:
+     ```python
+     self._none_format_global: Optional[str] = None
+     self._none_format: _NoneFormatDict = _NoneFormatDict(self)
+     ```
+   - Add `"none_format"` to the `self._options` list.
+   - After the block that sets `self.custom_format = kwargs["custom_format"] or {}`, add:
+     ```python
+     if kwargs.get("none_format") is not None:
+         self.none_format = kwargs["none_format"]
+     ```
+
+4. **Validation** — add `_validate_none_format(self, name: str, val) -> None` as a method:
+   - Accepts a `str` (global) or `dict` (per-column, values must all be `str`).
+   - Raises `Exception` for any other type or for dict entries whose value is not `str`.
+   - Wire it into `_validate_option` under `elif option == "none_format":`.
+
+5. **Property** — add a `none_format` property after the `float_format` property:
+   - **Getter**: returns `self._none_format` (the `_NoneFormatDict`); docstring must mention global vs per-column usage.
+   - **Setter** signature: `def none_format(self, val: Union[str, Dict[str, str], None]) -> None`
+     - `None` or empty dict → clear both `_none_format_global` and `_none_format`.
+     - `str` → set `_none_format_global = val` and populate `_none_format[field] = val` for all currently defined fields.
+     - `dict` → validate each value is `str`, then populate `_none_format` from the dict; set `_none_format_global = None`.
+     - Anything else → raise `Exception("Invalid value for none_format. Must be a string or dict.")`.
+
+6. **`_format_value`** — prepend a `None`-handling block before the existing `int`/`float` checks:
+   ```python
+   if value is None:
+       if field in self._none_format:
+           return self._none_format[field]
+       if self._none_format_global is not None:
+           return self._none_format_global
+       return str(value)   # default: "None"
+   ```
+
+### 2 — Package Init (`src/prettytable/__init__.py`)
+
+Wrap the `__version__` assignment in a try/except so the module can be imported without a full installation (development trees without SCM metadata):
+```python
+try:
+    __version__ = importlib_metadata.version(__name__)
+except Exception:
+    __version__ = "0"
+```
+
+### 3 — Changelog (`CHANGELOG.md`)
+
+Add a bullet under the most recent changelog entry:
+```
+- Added `none_format` option allowing users to control how `None` values are displayed; supports global replacements and per-column overrides.
+```
+
+### 4 — README (`README.md`)
+
+In the options reference section that lists `int_format`, `float_format`, `custom_format`, add:
+```
+- `none_format` - Controls how Python `None` values appear. Can be a string
+  (applied to all columns) or you can mutate the returned `none_format` dict to
+  set per-column replacements. By default `None` is shown as the literal
+  string "None".
+```
+
+### 5 — Verification
+
+Run the test script and confirm it exits with code 0:
+```bash
+# Windows
+python -m venv .venv
+.venv\Scripts\activate
+pip install wcwidth "pytest<8" pytest-lazy-fixture
+python tests/test_none_format.py
+```
+All 17 tests must show `[PASS]` and the summary line must read `17/17 passed, 0/17 failed`.
+
+---
+
+## Output Specification
+
+| Artifact | Location | Change type |
+|---|---|---|
+| Core feature | `src/prettytable/prettytable.py` | Modified |
+| Package init | `src/prettytable/__init__.py` | Modified |
+| Changelog | `CHANGELOG.md` | Appended |
+| Readme | `README.md` | Appended |
+
+No new files are to be created beyond what already exists in the repository.
+
+---
+
+## Constraints & Preferences
+
+- **Backward compatibility**: when `none_format` is not configured, `None` must still render as the literal string `"None"` — existing behaviour must not change.
+- **Validation**: any non-`str` value passed to `none_format` (globally or per-column) must raise a Python `Exception` immediately.
+- **Type annotations**: all new public-facing methods/properties must carry full type hints (`Union`, `Dict`, `Optional` from `typing`).
+- **Style**: follow the existing code style of the file (no f-strings where the file avoids them, same indentation, etc.).
+- **No extra files**: do not create scratch, debug, or summary files.
+
+---
+
+## Quality Gates
+
+1. `python tests/test_none_format.py` exits with code 0 and prints `17/17 passed, 0/17 failed`.
+2. `python -m pytest tests/test_prettytable.py -x -q` (with `PYTHONPATH=src`) exits with code 0 — no regressions in the existing suite.
+3. The `none_format` property getter returns a `dict` instance.
+4. Assigning an integer to `none_format` raises an exception.
+5. Assigning `none_format = ""` causes `None` cells to render as empty strings in `get_string()`.
+6. Per-column overrides (`t.none_format["ColName"] = "N/A"`) take precedence and leave other columns unaffected unless a global value is also set.
